@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/push_helpers.php';
+
 $token         = $_GET['token'] ?? '';
 $valid_tokens  = [getenv('RECEIVE_TOKEN'), getenv('RECEIVE_TOKEN_2'), getenv('RECEIVE_TOKEN_3'), getenv('RECEIVE_TOKEN_4')];
 if (!in_array($token, array_filter($valid_tokens), true)) {
@@ -66,9 +68,7 @@ $stmt->execute([$da]);
 $badge = (int)$stmt->fetchColumn() ?: 1;
 
 // Look up push token for this number
-$stmt = $db->prepare('SELECT * FROM push_tokens WHERE account = ?');
-$stmt->execute([$da]);
-$push = $stmt->fetch(PDO::FETCH_ASSOC);
+$push = find_push_registration($db, $da);
 
 if ($push && $push['push_token'] && $push['push_appid']) {
     $payload = [
@@ -88,5 +88,14 @@ if ($push && $push['push_token'] && $push['push_appid']) {
         'content' => json_encode($payload),
         'timeout' => 5,
     ]]);
-    @file_get_contents('https://pnm.cloudsoftphone.com/pnm2/send', false, $ctx);
+    $push_started = microtime(true);
+    $response = @file_get_contents('https://pnm.cloudsoftphone.com/pnm2/send', false, $ctx);
+    $result = $response !== false ? json_decode($response, true) : null;
+    $provider_code = is_array($result) ? ($result['code'] ?? $result['status'] ?? 0) : 0;
+    $elapsed_ms = (int)round((microtime(true) - $push_started) * 1000);
+    // Never log message text, phone numbers, push tokens or the raw response.
+    error_log('SMS push: transport=' . ($response !== false ? 'ok' : 'failed')
+        . ' provider_code=' . (int)$provider_code . ' elapsed_ms=' . $elapsed_ms);
+} else {
+    error_log('SMS push skipped: no matching registration');
 }

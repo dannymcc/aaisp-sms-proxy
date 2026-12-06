@@ -1,0 +1,20 @@
+name: PHP checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build PHP and SQLite runtime
+        run: docker build -t aaisp-sms-proxy:test .
+      - name: Check PHP syntax
+        run: docker run --rm -v "$PWD:/workspace:ro" aaisp-sms-proxy:test sh -c 'find /workspace/config /workspace/tests -name "*.php" -print0 | xargs -0 -n1 php -l'
+      - name: Check push registration matching
+        run: docker run --rm -v "$PWD:/workspace:ro" aaisp-sms-proxy:test php /workspace/tests/push_registration.php

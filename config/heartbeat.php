@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/push_helpers.php';
+
 // Allow CLI execution (cron) or authenticated HTTP requests
 $is_cli    = php_sapi_name() === 'cli';
 $sms_token = getenv('SMS_TOKEN');
@@ -58,9 +60,7 @@ $ud  = 'SMS proxy heartbeat: server is up and running. ' . date('D j M Y, H:i');
 // Send push notification only — do not insert to DB.
 // Groundwire wakes, polls fetch.php, finds nothing, and generates no second notification.
 // This ensures the user sees exactly one notification.
-$stmt = $db->prepare('SELECT * FROM push_tokens WHERE account = ?');
-$stmt->execute([$da]);
-$push = $stmt->fetch(PDO::FETCH_ASSOC);
+$push = find_push_registration($db, $da);
 
 if (!$push || !$push['push_token'] || !$push['push_appid']) {
     echo date('c') . " — no push token for {$account}, cannot send heartbeat\n";
