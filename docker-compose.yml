@@ -3,6 +3,13 @@ services:
     build: .
     container_name: aaisp-sms-proxy
     restart: unless-stopped
+    # OCI publication can omit Docker's image-level health metadata.
+    healthcheck:
+      test: ["CMD", "php", "-r", "$$body = @file_get_contents('http://127.0.0.1/health.php'); $$health = json_decode($$body ?: '', true); exit(($$health['status'] ?? '') === 'ok' ? 0 : 1);"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
     volumes:
       - ./data:/var/www/data
     environment:

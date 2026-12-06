@@ -12,6 +12,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Check Compose health-check interpolation
+        run: |
+          cp .env.example .env
+          docker compose config --format json > /tmp/compose-config.json
+          python3 - <<'PY'
+          import json
+          config = json.load(open('/tmp/compose-config.json'))
+          test = config['services']['aaisp-sms-proxy']['healthcheck']['test']
+          assert test[:3] == ['CMD', 'php', '-r']
+          assert '$body' in test[3] and '$health' in test[3]
+          PY
       - name: Build image
         run: docker build -t aaisp-sms-proxy:test .
       - name: Check packaged application and persistent data
