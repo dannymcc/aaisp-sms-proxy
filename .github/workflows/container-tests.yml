@@ -1,0 +1,18 @@
+name: Container checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t aaisp-sms-proxy:test .
+      - name: Check packaged application and persistent data
+        run: sh tests/container.sh aaisp-sms-proxy:test

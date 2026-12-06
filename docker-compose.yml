@@ -4,9 +4,7 @@ services:
     container_name: aaisp-sms-proxy
     restart: unless-stopped
     volumes:
-      - ./config:/var/www/html
       - ./data:/var/www/data
-      - ./apache.conf:/etc/apache2/conf-enabled/noquerystring.conf:ro
     environment:
       - TZ=Europe/London
     env_file:
