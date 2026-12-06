@@ -67,6 +67,10 @@ Settings > Account > Web Services > Push Token Reporter
 
 Groundwire calls this on startup to register its push token. Once registered, `receive.php` will send a push notification via `pnm.cloudsoftphone.com` whenever a message arrives, waking the app. On iOS 13+, the notification will appear as an alert even if the app is backgrounded.
 
+Push delivery and heartbeats accept account numbers with or without a leading `+`, including existing registrations. If both forms are registered, the most recently updated registration is used. On Android, the message push triggers a background fetch; the notification is shown after Groundwire retrieves the SMS.
+
+Incoming-message pushes log their transport result, provider code and elapsed milliseconds without message content or credentials. A provider code of `200` means the push service accepted the request, not that the phone has received it.
+
 ---
 
 ## AAISP Control Panel: Inbound SMS Target
