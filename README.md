@@ -94,12 +94,12 @@ AAISP retries webhook delivery on a fixed schedule (~30s, 30s, then longer). The
    # Edit .env with your credentials and tokens
    ```
 
-2. Create the data directory with correct permissions:
+2. Create the data directory:
    ```bash
    mkdir -p data
-   sudo chown www-data:www-data data
-   sudo chmod 750 data
    ```
+
+   On normal Apache startup, the container prepares `/var/www/data` for `www-data`. This changes ownership and permissions of the mounted data directory, but does not change application-code ownership. Deployments that override the container user must prepare writable data permissions themselves.
 
 3. Build and start:
    ```bash
@@ -111,6 +111,22 @@ AAISP retries webhook delivery on a fixed schedule (~30s, 30s, then longer). The
 5. Open Groundwire to trigger push token registration, then send a test SMS.
 
 > The container has `restart: unless-stopped` so it will recover automatically from crashes and host reboots. The SQLite tables are created automatically on first use. Push tokens are re-registered by Groundwire the next time the app is opened.
+
+### Updating the application
+
+The image includes the PHP application, Apache log configuration and an HTTP health check. Only `/var/www/data` needs a persistent mount. After updating the checkout, rebuild and recreate the service:
+
+```bash
+docker compose up -d --build
+```
+
+Deployments using a published image should pull that image and recreate the service instead. Keep the existing `.env`, data mount and reverse-proxy network configuration.
+
+Older Compose files mount `./config` over `/var/www/html` and `./apache.conf` over the image configuration. Those mounts hide the files supplied by a new image. Review any local changes, move intended application changes into the source used to build your image, then remove those two mounts to use the packaged files. Keep the `/var/www/data` mount, including any SELinux labels. Development deployments can retain a code mount deliberately.
+
+The health check tests Apache and SQLite through `health.php`; it does not send SMS or restart the container automatically. Compose also declares the check because OCI publication can omit Docker-specific image metadata. This preserves health monitoring without disabling build provenance attestations.
+
+When building directly with Podman, use `podman build --format docker` to retain the image health check.
 
 ---
 
